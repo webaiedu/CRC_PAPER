@@ -12,6 +12,8 @@ CRC_TP.txt with today's date, finished runs, any errors and the next step, commi
 https://github.com/webaiedu/CRC_PAPER.git . Tell me if the push did not succeed.
 
 ========== STATUS ==========
-2026-12-22: real run 0/30. Quick test started 14:14, still downloading data (slow, under 1 MB/s).
-CRC-VAL-HE-7K.zip comes first, then NCT-CRC-HE-100K.zip (about 11-12 GB, several hours).
-Next step: run ./run.sh quick again tomorrow to resume.
+2026-12-22 16:18: stopped cleanly. Real run 0/30. Quick test not finished.
+CRC-VAL-HE-7K: downloaded and extracted. NCT-CRC-HE-100K.zip: 3.17 of 11.69 GB saved (resumes).
+Errors: connection to Zenodo keeps dropping. The script exits after 5 failed attempts on one file;
+running ./run.sh quick again resumes. Speed was about 0.6 MB/s, so about 4 more hours of download.
+Next step: run ./run.sh quick, restart it if it exits with "Download failed 5 times".
