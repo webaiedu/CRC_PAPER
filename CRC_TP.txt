@@ -1,0 +1,17 @@
+CRC_TP - daily prompts for Claude Code (open Claude Code in ~/Desktop/crc_project)
+
+========== START OF DAY (copy and paste) ==========
+Read CRC_TP.txt and CLAUDE.md, then run ./run.sh status.
+If the quick test has not finished all 10 runs, run ./run.sh quick (it resumes the download).
+Only when the quick test has finished without errors, start the real run with ./run.sh start
+and check ./run.sh status a minute later. Never run both at once. Reply briefly.
+
+========== END OF DAY (copy and paste, before 16:20) ==========
+Run ./run.sh stop and confirm it says "Safe to power off". Then update the STATUS section of
+CRC_TP.txt with today's date, finished runs, any errors and the next step, commit, and push to
+https://github.com/webaiedu/CRC_PAPER.git . Tell me if the push did not succeed.
+
+========== STATUS ==========
+2026-12-22: real run 0/30. Quick test started 14:14, still downloading data (slow, under 1 MB/s).
+CRC-VAL-HE-7K.zip comes first, then NCT-CRC-HE-100K.zip (about 11-12 GB, several hours).
+Next step: run ./run.sh quick again tomorrow to resume.

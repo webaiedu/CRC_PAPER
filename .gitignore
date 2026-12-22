@@ -1,0 +1,9 @@
+data/
+run.pid
+run.log
+quick_results/
+*.zip
+**/checkpoints/
+*.pt
+__pycache__/
+.claude/settings.local.json
