@@ -63,7 +63,11 @@ def download(url, dest):
     with urllib.request.urlopen(req, timeout=60) as r:
         if have and r.status != 206:                 # server ignored the resume request: start over
             have = 0
-        total = have + int(r.headers.get("Content-Length", 0))
+        size = r.headers.get("Content-Range", "").rpartition("/")[2]   # full size; Content-Length is not always sent
+        length = int(r.headers.get("Content-Length", 0))
+        total = int(size) if size.isdigit() else (have + length if length else 0)
+        if have and not total:                       # unknown size: a cut would look complete and the file be deleted
+            raise IOError("server did not say the file size")
         with open(dest, "ab" if have else "wb") as f:
             done, last = have, -1
             while True:

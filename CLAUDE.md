@@ -22,3 +22,8 @@ The PC is on 09:30-16:30. The run stops by itself at 16:20. When the user says "
 - To check on it, use `./run.sh status` (few tokens). Do not poll in a loop or print the whole log.
 - When it prints "Finished 30/30 runs", the user sends `q1_results.zip` to Claude, or run
   `~/crc-env/bin/python analyze.py q1_results none tables` for the tables.
+
+## Sync (every session)
+- Run `./sync.sh` at the start of a session and after finishing work: git pull, push, then copy to the private Drive
+  folder (`rclone copy`, never `rclone sync`). Commit finished work first.
+- The GitHub repo is public: do not commit `DESIGN.md`, results, chat logs, tokens or anything personal.

@@ -1,19 +1,18 @@
 CRC_TP - daily prompts for Claude Code (open Claude Code in ~/Desktop/crc_project)
 
 ========== START OF DAY (copy and paste) ==========
-Read CRC_TP.txt and CLAUDE.md, then run ./run.sh status.
-If the quick test has not finished all 10 runs, run ./run.sh quick (it resumes the download).
-Only when the quick test has finished without errors, start the real run with ./run.sh start
-and check ./run.sh status a minute later. Never run both at once. Reply briefly.
+Run ./sync.sh. Read CRC_TP.txt and CLAUDE.md, then run ./run.sh status.
+While STATUS says ON HOLD, do not start any run. Otherwise continue from the "Next step" in STATUS.
+Never run two training jobs at once. Reply briefly.
 
 ========== END OF DAY (copy and paste, before 16:20) ==========
 Run ./run.sh stop and confirm it says "Safe to power off". Then update the STATUS section of
 CRC_TP.txt with today's date, finished runs, any errors and the next step, commit, and push to
-https://github.com/webaiedu/CRC_PAPER.git . Tell me if the push did not succeed.
+https://github.com/webaiedu/CRC_PAPER.git . Then run ./sync.sh (Drive copy). Tell me if the push or upload failed.
 
 ========== STATUS ==========
-2026-12-29 13:22: nothing was running (./run.sh stop said "Not running."). Real run 0/30. Quick test not finished (0/10).
-CRC-VAL-HE-7K: downloaded and extracted. NCT-CRC-HE-100K.zip: 7.77 of 11.69 GB saved (resumes).
-Errors: none new; no run since 2026-12-23. Earlier: the connection to Zenodo dropped now and then and was retried.
-Next step: run ./run.sh quick (3.92 GB left, about 2 hours at 0.6 MB/s), restart it if it exits with
-"Download failed 5 times". Start the real run only after the quick test finishes without errors.
+2026-12-29: ON HOLD. DO NOT run ./run.sh start until the user has settled the paper design (this overrides START OF DAY).
+Quick test passed 10/10. Real run 0/30, stopped cleanly during the first run (vit_b_16 seed 7); it can resume.
+CRC-VAL-HE-7K and NCT-CRC-HE-100K downloaded and extracted.
+Fixed: download size check in run_all.py (not committed yet). Installed python3.12-dev (needed by convnext_mamba).
+Next step: decide the design (second external source, NONORM arm, foundation models, fair Mamba control).

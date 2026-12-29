@@ -7,3 +7,6 @@ quick_results/
 *.pt
 __pycache__/
 .claude/settings.local.json
+q1_results/
+data_extra/
+DESIGN.md
