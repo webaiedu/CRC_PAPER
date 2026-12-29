@@ -15,4 +15,5 @@ https://github.com/webaiedu/CRC_PAPER.git . Then run ./sync.sh (Drive copy). Tel
 Quick test passed 10/10. Real run 0/30, stopped cleanly during the first run (vit_b_16 seed 7); it can resume.
 CRC-VAL-HE-7K and NCT-CRC-HE-100K downloaded and extracted.
 Fixed: download size check in run_all.py (not committed yet). Installed python3.12-dev (needed by convnext_mamba).
-Next step: decide the design (second external source, NONORM arm, foundation models, fair Mamba control).
+Next step: connect Drive (rclone), read the earlier chat, then settle DESIGN.md (on Drive, not GitHub). Extra datasets
+download into data_extra/ (resumable, never into data/).
