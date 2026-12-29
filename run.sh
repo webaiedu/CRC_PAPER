@@ -24,7 +24,7 @@ launch() {
 }
 ARM="$2"   # optional extra arm: gray | stain | nonorm  (e.g. ./run.sh start gray)
 if [ -n "$ARM" ]; then
-  export OUT_DIR="$PWD/q1_results_$ARM" CRC_MODELS="${CRC_MODELS:-resnet50,convnext_tiny,swin_t,vit_b_16}"
+  export OUT_DIR="$PWD/$([ "$1" = quick ] && echo quick || echo q1_results)_$ARM" CRC_MODELS="${CRC_MODELS:-resnet50,convnext_tiny,swin_t,vit_b_16}"
   case "$ARM" in gray|stain) export CRC_AUG=$ARM;; nonorm) export CRC_TRAIN_ROOT="$PWD/data_extra/nonorm/NCT-CRC-HE-100K-NONORM"
     [ -d "$CRC_TRAIN_ROOT" ] || { echo "NONORM is not downloaded and unpacked yet."; exit 1; };; *) echo "unknown arm $ARM"; exit 1;; esac
 fi

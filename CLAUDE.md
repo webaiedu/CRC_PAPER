@@ -29,6 +29,8 @@ The PC is on 09:30-16:30. The run stops by itself at 16:20. When the user says "
 - The GitHub repo is public: do not commit `DESIGN.md`, results, chat logs, tokens or anything personal.
 
 ## Extra arms and other-hospital tests
+- Before each arm: `./run.sh quick gray` (writes to `quick_gray/`). `OUT_DIR=$PWD/q1_results_gray` + `eval_external.py`
+  tests that arm; its settings are picked from the folder name.
 - After the main run: `./run.sh start gray`, `./run.sh start stain` (separate result folders). `nonorm` is optional.
 - With training stopped: `~/crc-env/bin/python eval_external.py`, then `python analyze_external.py q1_results_external`
   (run with `~/crc-env/bin/python -I`). `./downloads.sh` shows dataset download progress.

@@ -14,6 +14,9 @@ except FileNotFoundError:
     pass
 os.environ["CRC_SKIP_PREFLIGHT"] = "1"
 os.environ.setdefault("OUT_DIR", str(BASE / "q1_results"))
+for arm in ("gray", "stain"):                    # an arm folder is evaluated with its own settings
+    if os.environ["OUT_DIR"].rstrip("/").endswith("_" + arm):
+        os.environ["CRC_AUG"] = arm
 # reuse the models, transforms and helpers of run_all.py without its training loop or its environment.json
 src = (BASE / "run_all.py").read_text()
 cut = lambda marker: src.index(marker)
@@ -54,6 +57,8 @@ def frame(name, stem):
 # "resize": whole 256 px tile to 224. "mpp": 256 px at 0.25 um -> 128 px at 0.5 um (training scale), mirrored to 224.
 mpp_tf = transforms.Compose([transforms.Resize((128, 128)), transforms.Pad(48, padding_mode="reflect"),
                              transforms.ToTensor(), transforms.Normalize(g["MEAN"], g["STD"])])
+if g["AUG"] == "gray":
+    mpp_tf.transforms.insert(2, transforms.Grayscale(num_output_channels=3))
 VIEWS = [("resize", "none", g["eval_tf"], None), ("resize", "grayscale", g["gray_tf"], None),
          ("resize", "tile_shuffle", g["eval_tf"], "tile_shuffle"), ("mpp", "none", mpp_tf, None)]
 

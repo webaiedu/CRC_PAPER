@@ -476,6 +476,7 @@ def stain_jitter(im):
 
 if AUG == "gray":
     train_tf.transforms.insert(4, transforms.Grayscale(num_output_channels=3))
+    eval_tf.transforms.insert(1, transforms.Grayscale(num_output_channels=3))   # validate and test the way it trained
 elif AUG == "stain":
     train_tf.transforms.insert(4, transforms.Lambda(stain_jitter))
 

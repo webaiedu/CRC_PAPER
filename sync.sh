@@ -7,11 +7,11 @@ git pull --rebase --autostash origin main || { echo "GIT PULL FAILED"; ok=1; }
 git push origin main || { echo "GIT PUSH FAILED"; ok=1; }
 RC="$HOME/.local/bin/rclone"
 if "$RC" listremotes 2>/dev/null | grep -qx 'gdrive:'; then
-  "$RC" copy . gdrive:crc_project --exclude '/data/**' --exclude '/data_extra/**' --exclude '/handover/**' --exclude '/.git/**' \
+  "$RC" copy . gdrive:crc_project --exclude '/data/**' --exclude '/data_extra/**' --exclude '/handover/**' --exclude '/quick_results/**' --exclude '/quick_hybrid*/**' --exclude '/.git/**' \
     --exclude 'checkpoints/**' --exclude '__pycache__/**' --exclude '*.{pt,pth,tmp}' --exclude '/run.pid' \
     || { echo "DRIVE UPLOAD FAILED"; ok=1; }
   "$RC" copy "$HOME/.claude/projects/$(pwd | sed 's/[^A-Za-z0-9]/-/g')" gdrive:crc_project/claude_sessions \
-    --include '*.jsonl' --include 'memory/**' || { echo "SESSION UPLOAD FAILED"; ok=1; }
+    --include '*.jsonl' --include 'memory/**' --local-no-check-updated || { echo "SESSION UPLOAD FAILED"; ok=1; }
 else
   echo "DRIVE NOT CONNECTED YET: nothing was uploaded."; ok=1
 fi
