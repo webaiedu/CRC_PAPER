@@ -1,16 +1,19 @@
 CRC_TP - daily prompts for Claude Code (open Claude Code in ~/Desktop/crc_project)
 
 ========== START OF DAY (copy and paste) ==========
-Run ./sync.sh. Read CRC_TP.txt and CLAUDE.md, then run ./run.sh status.
-Then run ./run.sh start and check ./run.sh status a minute later (unless STATUS says ON HOLD).
-Never run two training jobs at once. Reply briefly.
+Read CRC_TP.txt and CLAUDE.md. Run ./sync.sh, then ./run.sh start, and check ./run.sh status a minute later.
+Then start ./get_data.sh in the background (free extra datasets; it resumes). While training runs, do not run anything
+else heavy (no analysis, tests or evaluation): the CPU is close to the temperature limit. Reply briefly.
 
-========== END OF DAY (copy and paste, before 16:20) ==========
-Run ./run.sh stop and confirm it says "Safe to power off". Then update the STATUS section of
-CRC_TP.txt with today's date, finished runs, any errors and the next step, commit, and push to
-https://github.com/webaiedu/CRC_PAPER.git . Then run ./sync.sh (Drive copy). Tell me if the push or upload failed.
+========== END OF DAY (copy and paste, before 16:00) ==========
+Run ./run.sh stop and confirm it says "Safe to power off". Update the STATUS section of CRC_TP.txt with today's date,
+finished runs, any errors and the next step, commit, pull and push to https://github.com/webaiedu/CRC_PAPER.git, then
+run ./sync.sh (Drive copy). Tell me if the push or upload failed.
 
 ========== STATUS ==========
-2026-12-29: real run started again (11 models x 3 seeds = 33 runs). 0/33 finished.
-Errors: none open.
-Next step: finish the 33 runs, then ~/crc-env/bin/python eval_external.py (with training stopped).
+2026-12-29 16:17: stopped cleanly. Real run 0/33; vit_b_16 seed 7 saved at stage 2, epoch 2 of up to 12.
+Errors: the temperature guard stopped the run once (79 C) while other jobs ran beside training. Limits unchanged.
+Extra data: STARC-9 small and TCGA sets verified; Stanford large and NONORM finish with ./get_data.sh.
+Next step: finish the 33 runs; then, with training stopped: ./run.sh quick gray, ./run.sh quick stain (not tested yet),
+~/crc-env/bin/python eval_external.py, ~/crc-env/bin/python -I analyze_external.py q1_results_external.
+Still to write: the foundation-model arm.
