@@ -16,3 +16,5 @@ quick_hybrid/
 quick_hybrid_external/
 q1_results_external/
 quick_*/
+.venv-lite/
+tables/

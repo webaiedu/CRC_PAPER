@@ -11,11 +11,17 @@ get() {   # folder file url size
   done
   return 1
 }
-S=STANFORD-CRC-HE-VAL-LARGE-NORMALIZED.zip
-get starc9 $S "https://huggingface.co/datasets/Path2AI/STARC-9/resolve/main/Validation_data/$S" 6318456530 && [ ! -f starc9/$S.ok ] && {
+H=https://huggingface.co/datasets/Path2AI/STARC-9
+sha() {   # file: compare with the checksum the publisher lists
   want=$(curl -s -m 60 https://huggingface.co/api/datasets/Path2AI/STARC-9/tree/main/Validation_data |
-         python3 -I -c 'import json,sys;print(next(d["lfs"]["oid"] for d in json.load(sys.stdin) if "VAL-LARGE" in d["path"]))')
-  echo "$want  starc9/$S" | sha256sum -c && touch starc9/$S.ok; }
+         python3 -I -c 'import json,sys;print(next(d["lfs"]["oid"] for d in json.load(sys.stdin) if d["path"].endswith(sys.argv[1])))' "$1")
+  echo "$want  starc9/$1" | sha256sum -c && touch "starc9/$1.ok"
+}
+for f in STANFORD-CRC-HE-VAL-SMALL-NORMALIZED.zip:2149005637 CURATED-TCGA-CRC-HE-VAL-20K-NORMALIZED.zip:2199441439; do
+  n=${f%:*}; get starc9 "$n" "$H/resolve/main/Validation_data/$n" "${f#*:}" && { [ -f "starc9/$n.ok" ] || sha "$n"; }
+done
+S=STANFORD-CRC-HE-VAL-LARGE-NORMALIZED.zip
+get starc9 $S "$H/resolve/main/Validation_data/$S" 6318456530 && { [ -f starc9/$S.ok ] || sha $S; }
 N=NCT-CRC-HE-100K-NONORM.zip
 get nonorm $N "https://zenodo.org/records/1214456/files/$N?download=1" 11726652899 && [ ! -f nonorm/$N.ok ] &&
   echo "035777cf327776a71a05c95da6d6325f  nonorm/$N" | md5sum -c && touch nonorm/$N.ok &&
