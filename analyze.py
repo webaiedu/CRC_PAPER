@@ -14,7 +14,7 @@ out.mkdir(parents=True, exist_ok=True)
 orig = None if orig.lower() == "none" else Path(orig)
 NAMES = {"vit_b_16": "ViT-B/16", "resnet50": "ResNet50", "densenet121": "DenseNet121", "mobilenet_v3_large": "MobileNetV3-L",
          "vgg16": "VGG16", "efficientnet_b0": "EfficientNet-B0", "efficientnet_b3": "EfficientNet-B3",
-         "convnext_tiny": "ConvNeXt-T", "swin_t": "Swin-T", "convnext_mamba": "ConvNeXt-Mamba"}
+         "convnext_tiny": "ConvNeXt-T", "swin_t": "Swin-T", "convnext_mamba_v2": "ConvNeXt-Mamba", "convnext_gated": "ConvNeXt-Gated (no scan)"}
 CLASSES = ["ADI", "BACK", "DEB", "LYM", "MUC", "MUS", "NORM", "STR", "TUM"]
 EVALS = [("internal_val", "none"), ("internal", "none"), ("external_7k", "none"), ("external_7k", "grayscale"),
          ("external_7k", "tile_shuffle"), ("external_7k", "colorjitter"), ("external_7k", "blur")]

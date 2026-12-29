@@ -18,9 +18,9 @@ while :; do
   elif [ -n "$s" ] || [ ! -d data/NCT-CRC-HE-100K ]; then
     printf '\r\033[KDownload done; checking and unpacking the file ...%s' "$state"
   elif [ -z "$(ls q1_results/*_done.json 2>/dev/null)" ] && grep -q quick_results <(grep 'results folder' run.log | tail -n 1); then
-    n=$(ls quick_results/*_done.json 2>/dev/null | wc -l); bar "Quick test" "$n" 10 "$n / 10 runs$state"
+    n=$(ls quick_results/*_done.json 2>/dev/null | wc -l); bar "Quick test" "$n" 11 "$n / 11 runs$state"
   else
-    n=$(ls q1_results/*_done.json 2>/dev/null | wc -l); bar "Real run" "$n" 30 "$n / 30 runs$state"
+    n=$(ls q1_results/*_done.json 2>/dev/null | wc -l); bar "Real run" "$n" 33 "$n / 33 runs$state"
   fi
   sleep 5
 done

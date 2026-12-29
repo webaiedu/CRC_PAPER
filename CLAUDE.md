@@ -1,6 +1,6 @@
 # Colorectal histopathology experiments (Q1 / A* paper)
 
-10 models x 3 seeds (7, 11, 23) trained on NCT-CRC-HE-100K, tested externally on CRC-VAL-HE-7K. All of it is `run_all.py`.
+11 models x 3 seeds (7, 11, 23) trained on NCT-CRC-HE-100K, tested externally on CRC-VAL-HE-7K. All of it is `run_all.py`.
 
 ## Commands (always use these; never start run_all.py directly)
 - `./run.sh start`  start or continue. Runs detached, so closing Claude Code does not stop it.
@@ -20,10 +20,15 @@ The PC is on 09:30-16:30. The run stops by itself at 16:20. When the user says "
 - Do not run two training jobs at once.
 - Errors: read the last lines of `run.log`, fix only the cause, start again. Finished runs are skipped.
 - To check on it, use `./run.sh status` (few tokens). Do not poll in a loop or print the whole log.
-- When it prints "Finished 30/30 runs", the user sends `q1_results.zip` to Claude, or run
+- When it prints "Finished 33/33 runs", the user sends `q1_results.zip` to Claude, or run
   `~/crc-env/bin/python analyze.py q1_results none tables` for the tables.
 
 ## Sync (every session)
 - Run `./sync.sh` at the start of a session and after finishing work: git pull, push, then copy to the private Drive
   folder (`rclone copy`, never `rclone sync`). Commit finished work first.
 - The GitHub repo is public: do not commit `DESIGN.md`, results, chat logs, tokens or anything personal.
+
+## Extra arms and other-hospital tests
+- After the main run: `./run.sh start gray`, `./run.sh start stain` (separate result folders). `nonorm` is optional.
+- With training stopped: `~/crc-env/bin/python eval_external.py`, then `python analyze_external.py q1_results_external`
+  (run with `~/crc-env/bin/python -I`). `./downloads.sh` shows dataset download progress.

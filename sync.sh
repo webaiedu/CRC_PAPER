@@ -7,7 +7,7 @@ git pull --rebase --autostash origin main || { echo "GIT PULL FAILED"; ok=1; }
 git push origin main || { echo "GIT PUSH FAILED"; ok=1; }
 RC="$HOME/.local/bin/rclone"
 if "$RC" listremotes 2>/dev/null | grep -qx 'gdrive:'; then
-  "$RC" copy . gdrive:crc_project --exclude '/data/**' --exclude '/data_extra/**' --exclude '/.git/**' \
+  "$RC" copy . gdrive:crc_project --exclude '/data/**' --exclude '/data_extra/**' --exclude '/handover/**' --exclude '/.git/**' \
     --exclude 'checkpoints/**' --exclude '__pycache__/**' --exclude '*.{pt,pth,tmp}' --exclude '/run.pid' \
     || { echo "DRIVE UPLOAD FAILED"; ok=1; }
   "$RC" copy "$HOME/.claude/projects/$(pwd | sed 's/[^A-Za-z0-9]/-/g')" gdrive:crc_project/claude_sessions \

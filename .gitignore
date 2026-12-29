@@ -10,3 +10,8 @@ __pycache__/
 q1_results/
 data_extra/
 DESIGN.md
+handover/
+q1_results*/
+quick_hybrid/
+quick_hybrid_external/
+q1_results_external/

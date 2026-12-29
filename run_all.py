@@ -127,7 +127,8 @@ from sklearn.metrics import (accuracy_score, precision_recall_fscore_support,
 SMOKE = os.environ.get("SMOKE") == "1"           # tiny CPU self-test used during development
 SPLIT_SEED = 42                                  # identical to the original paper's split
 ALL_MODELS = ["vit_b_16", "resnet50", "densenet121", "mobilenet_v3_large", "vgg16",
-              "efficientnet_b0", "efficientnet_b3", "convnext_tiny", "swin_t", "convnext_mamba"]
+              "efficientnet_b0", "efficientnet_b3", "convnext_tiny", "swin_t", "convnext_mamba_v2", "convnext_gated"]
+HYBRIDS = ("convnext_mamba_v2", "convnext_gated")   # ConvNeXt-T + new blocks, with / without the state-space scan
 MODELS = [m for m in os.environ.get("CRC_MODELS", ",".join(ALL_MODELS)).split(",") if m]
 SEEDS = [int(s) for s in os.environ.get("CRC_SEEDS", "7" if QUICK_TEST else "7,11,23").split(",")]
 HPARAMS = {  # best values from the original hyper-parameter search (reports/*_best_hparams.json)
@@ -140,7 +141,8 @@ HPARAMS = {  # best values from the original hyper-parameter search (reports/*_b
     "efficientnet_b3":    {"head_lr": 3e-4, "weight_decay": 1e-4, "dropout": 0.3},
     "convnext_tiny":      {"head_lr": 3e-4, "weight_decay": 1e-4, "dropout": 0.3},
     "swin_t":             {"head_lr": 1e-3, "weight_decay": 1e-4, "dropout": 0.4},
-    "convnext_mamba":     {"head_lr": 3e-4, "weight_decay": 1e-4, "dropout": 0.3},
+    "convnext_mamba_v2":  {"head_lr": 3e-4, "weight_decay": 1e-4, "dropout": 0.3},
+    "convnext_gated":     {"head_lr": 3e-4, "weight_decay": 1e-4, "dropout": 0.3},
 }
 CLASSES = ["ADI", "BACK", "DEB", "LYM", "MUC", "MUS", "NORM", "STR", "TUM"]
 NC = len(CLASSES)
@@ -408,7 +410,7 @@ if SMOKE:
     ext_cands = [(r, n) for r, n in roots if "ext" in r]
 assert train_cands, f"NCT-CRC-HE-100K not found under {INPUT_ROOT}; run again"
 assert ext_cands, f"CRC-VAL-HE-7K not found under {INPUT_ROOT}; run again"
-TRAIN_ROOT, EXT_ROOT = train_cands[0][0], ext_cands[0][0]
+TRAIN_ROOT, EXT_ROOT = os.environ.get("CRC_TRAIN_ROOT") or train_cands[0][0], ext_cands[0][0]   # override: NONORM arm
 print("train source:", TRAIN_ROOT, "\nexternal test:", EXT_ROOT)
 
 EXTS = (".tif", ".tiff", ".png", ".jpg", ".jpeg")
@@ -458,6 +460,25 @@ gray_tf = transforms.Compose([transforms.Resize((224, 224)), transforms.Grayscal
                               transforms.ToTensor(), transforms.Normalize(MEAN, STD)])
 norm = transforms.Normalize(MEAN, STD)
 
+AUG = os.environ.get("CRC_AUG", "")             # extra training arms: "gray" or "stain" (use a separate OUT_DIR)
+assert AUG in ("", "gray", "stain"), AUG
+assert not (AUG or os.environ.get("CRC_TRAIN_ROOT")) or OUT.name != "q1_results", "set OUT_DIR for an extra arm"
+HED = np.array([[0.65, 0.70, 0.29], [0.07, 0.99, 0.11], [0.27, 0.57, 0.78]], dtype=np.float32)   # H, E, DAB stain vectors
+
+
+def stain_jitter(im):
+    """Random strength of each stain (colour deconvolution), a standard histology augmentation."""
+    od = -np.log((np.asarray(im, dtype=np.float32) + 1) / 256)
+    c = od @ np.linalg.inv(HED)
+    c = c * (1 + (torch.rand(3).numpy() * 0.4 - 0.2)) + (torch.rand(3).numpy() * 0.1 - 0.05)
+    return Image.fromarray(np.clip(np.exp(-(c @ HED)) * 256 - 1, 0, 255).astype(np.uint8))
+
+
+if AUG == "gray":
+    train_tf.transforms.insert(4, transforms.Grayscale(num_output_channels=3))
+elif AUG == "stain":
+    train_tf.transforms.insert(4, transforms.Lambda(stain_jitter))
+
 
 class HistoDS(Dataset):
     """probe: None | tile_shuffle | colorjitter | blur  (all deterministic per image index)."""
@@ -500,16 +521,18 @@ EVALS = [("internal_val", "none", val_df, eval_tf, None), ("internal", "none", t
 # %% 8. Models: the paper's ten backbones, same shared head, same freezing rules
 class SelectiveScanSSM(nn.Module):
     """Minimal S6 / Mamba block: input-dependent (selective) state-space scan, pure PyTorch (no mamba-ssm needed)."""
-    def __init__(self, d_model, d_state=16, d_conv=4, expand=2):
+    def __init__(self, d_model, d_state=16, d_conv=4, expand=2, scan=True):
         super().__init__()
+        self.scan = scan                        # False: same gated conv block without the recurrence (control)
         self.d_model, self.d_state, self.d_inner = d_model, d_state, expand * d_model
         self.in_proj = nn.Linear(d_model, self.d_inner * 2, bias=False)
         self.conv1d = nn.Conv1d(self.d_inner, self.d_inner, d_conv, groups=self.d_inner, padding=d_conv - 1)
-        self.x_proj = nn.Linear(self.d_inner, d_state * 2 + 1, bias=False)
-        self.dt_proj = nn.Linear(1, self.d_inner, bias=True)
-        A = torch.arange(1, d_state + 1, dtype=torch.float32).repeat(self.d_inner, 1)
-        self.A_log = nn.Parameter(torch.log(A))
-        self.D = nn.Parameter(torch.ones(self.d_inner))
+        if scan:
+            self.x_proj = nn.Linear(self.d_inner, d_state * 2 + 1, bias=False)
+            self.dt_proj = nn.Linear(1, self.d_inner, bias=True)
+            A = torch.arange(1, d_state + 1, dtype=torch.float32).repeat(self.d_inner, 1)
+            self.A_log = nn.Parameter(torch.log(A))
+            self.D = nn.Parameter(torch.ones(self.d_inner))
         self.out_proj = nn.Linear(self.d_inner, d_model, bias=False)
 
     def forward(self, x):                       # x: (B, L, D)
@@ -519,6 +542,8 @@ class SelectiveScanSSM(nn.Module):
             B_, L, _ = x.shape
             xs, z = self.in_proj(x).chunk(2, dim=-1)
             xs = F.silu(self.conv1d(xs.transpose(1, 2))[:, :, :L].transpose(1, 2))
+            if not self.scan:
+                return self.out_proj(xs * F.silu(z)).to(in_dtype)
             dt, Bm, Cm = torch.split(self.x_proj(xs), [1, self.d_state, self.d_state], dim=-1)
             dt = F.softplus(self.dt_proj(dt))                                # (B, L, d_inner)
             A = -torch.exp(self.A_log)                                       # (d_inner, d_state)
@@ -536,10 +561,10 @@ class SelectiveScanSSM(nn.Module):
 
 class BiMambaBlock(nn.Module):
     """Pre-norm residual block scanning the token sequence forwards AND backwards."""
-    def __init__(self, dim, d_state=16, mlp_ratio=2.0, dropout=0.0):
+    def __init__(self, dim, d_state=16, mlp_ratio=2.0, dropout=0.0, scan=True):
         super().__init__()
         self.norm1 = nn.LayerNorm(dim)
-        self.fwd, self.bwd = SelectiveScanSSM(dim, d_state=d_state), SelectiveScanSSM(dim, d_state=d_state)
+        self.fwd, self.bwd = SelectiveScanSSM(dim, d_state=d_state, scan=scan), SelectiveScanSSM(dim, d_state=d_state, scan=scan)
         self.merge = nn.Linear(2 * dim, dim)
         self.norm2 = nn.LayerNorm(dim)
         hidden = int(dim * mlp_ratio)
@@ -556,7 +581,7 @@ class BiMambaBlock(nn.Module):
 
 class ConvNeXtMamba(nn.Module):
     """ConvNeXt-Tiny feature extractor -> token sequence -> bidirectional SSM -> dual pooling -> head."""
-    def __init__(self, num_classes, head_dim=512, dropout=0.4, pretrained=True, depth=2, d_state=16):
+    def __init__(self, num_classes, head_dim=512, dropout=0.4, pretrained=True, depth=2, d_state=16, scan=True):
         super().__init__()
         backbone = tvm.convnext_tiny(weights=tvm.ConvNeXt_Tiny_Weights.DEFAULT if pretrained else None)
         self.features = backbone.features                 # -> (B, 768, 7, 7)
@@ -564,7 +589,7 @@ class ConvNeXtMamba(nn.Module):
         self.pos_embed = nn.Parameter(torch.zeros(1, 49, self.dim))
         nn.init.trunc_normal_(self.pos_embed, std=0.02)
         self.in_norm = nn.LayerNorm(self.dim)
-        self.blocks = nn.ModuleList([BiMambaBlock(self.dim, d_state=d_state, dropout=dropout * 0.25) for _ in range(depth)])
+        self.blocks = nn.ModuleList([BiMambaBlock(self.dim, d_state=d_state, dropout=dropout * 0.25, scan=scan) for _ in range(depth)])
         self.out_norm = nn.LayerNorm(self.dim)
         self.classifier = nn.Sequential(nn.Linear(self.dim * 2, head_dim), nn.BatchNorm1d(head_dim),
                                         nn.ReLU(inplace=True), nn.Dropout(dropout), nn.Linear(head_dim, num_classes))
@@ -610,8 +635,8 @@ def build(name, dropout, pretrained=True):
         m.classifier = nn.Sequential(m.classifier[0], nn.Flatten(1), head(m.classifier[-1].in_features, dropout))
     elif name == "swin_t":
         m = tvm.swin_t(weights=W(tvm.Swin_T_Weights)); m.head = head(m.head.in_features, dropout)
-    elif name == "convnext_mamba":
-        m = ConvNeXtMamba(NC, head_dim=512, dropout=dropout, pretrained=pretrained)
+    elif name in HYBRIDS:
+        m = ConvNeXtMamba(NC, head_dim=512, dropout=dropout, pretrained=pretrained, scan=name == "convnext_mamba_v2")
     else:
         raise ValueError(name)
     return m
@@ -631,16 +656,21 @@ def last_blocks(m, name):
             "efficientnet_b3": lambda: [m.features[-2], m.features[-1]],
             "convnext_tiny": lambda: [m.features[-1]],
             "swin_t": lambda: [m.features[-2], m.features[-1], m.norm],
-            "convnext_mamba": lambda: [m.features[-1], m.blocks, m.in_norm, m.out_norm]}[name]()
+            **{h: (lambda: [m.features[-1]]) for h in HYBRIDS}}[name]()
+
+
+def head_group(m, name):
+    """Modules trained from scratch: the head, plus the new blocks of the hybrids (both stages, head learning rate)."""
+    return [head_of(m, name)] + ([m.blocks, m.in_norm, m.out_norm] if name in HYBRIDS else [])
 
 
 def set_trainable(m, name, stage):
     for p in m.parameters():
         p.requires_grad = False
-    for mod in [head_of(m, name)] + (last_blocks(m, name) if stage == 2 else []):
+    for mod in head_group(m, name) + (last_blocks(m, name) if stage == 2 else []):
         for p in mod.parameters():
             p.requires_grad = True
-    if stage == 2 and name == "convnext_mamba":
+    if name in HYBRIDS:
         m.pos_embed.requires_grad = True
 
 
@@ -757,9 +787,9 @@ def train_model(name, seed):
         ep0 = 0
 
     set_trainable(m, name, 2)                                     # stage 2: last block + head
-    hid = {id(p) for p in head_of(m, name).parameters()}
+    hpar = [p for mod in head_group(m, name) for p in mod.parameters()] + ([m.pos_embed] if name in HYBRIDS else [])
+    hid = {id(p) for p in hpar}
     bp = [p for p in m.parameters() if p.requires_grad and id(p) not in hid]
-    hpar = list(head_of(m, name).parameters())
     opt = torch.optim.AdamW([{"params": bp, "lr": BACKBONE_LR}, {"params": hpar, "lr": HEAD_LR}], weight_decay=hp["weight_decay"])
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=FINETUNE_EPOCHS, eta_min=1e-7)
     if st and stage0 == 2:

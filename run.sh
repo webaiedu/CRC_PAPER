@@ -22,6 +22,12 @@ launch() {
   if running; then echo "Started (pid $P). Stops by itself at: ${STOP_AT:-no limit}. Watch: ./run.sh log"
   else echo "It ended right away. Last lines:"; tail -n 15 $LOG; exit 1; fi
 }
+ARM="$2"   # optional extra arm: gray | stain | nonorm  (e.g. ./run.sh start gray)
+if [ -n "$ARM" ]; then
+  export OUT_DIR="$PWD/q1_results_$ARM" CRC_MODELS="${CRC_MODELS:-resnet50,convnext_tiny,swin_t,vit_b_16}"
+  case "$ARM" in gray|stain) export CRC_AUG=$ARM;; nonorm) export CRC_TRAIN_ROOT="$PWD/data_extra/nonorm/NCT-CRC-HE-100K-NONORM"
+    [ -d "$CRC_TRAIN_ROOT" ] || { echo "NONORM is not downloaded and unpacked yet."; exit 1; };; *) echo "unknown arm $ARM"; exit 1;; esac
+fi
 case "$1" in
   setup)
     set -e
@@ -40,8 +46,8 @@ case "$1" in
     rm -f $PIDF; tail -n 3 $LOG; echo "Stopped. Safe to power off.";;
   status)
     if running; then echo "RUNNING (pid $P)"; else echo "NOT RUNNING"; fi
-    n=$(ls q1_results/*_done.json 2>/dev/null | wc -l); echo "finished runs: $n / 30"
-    q=$(ls quick_results/*_done.json 2>/dev/null | wc -l); [ "$q" -gt 0 ] && echo "quick test runs: $q / 10"
+    n=$(ls q1_results/*_done.json 2>/dev/null | wc -l); echo "finished runs: $n / 33"
+    q=$(ls quick_results/*_done.json 2>/dev/null | wc -l); [ "$q" -gt 0 ] && echo "quick test runs: $q / 11"
     [ -f q1_results/telemetry.csv ] && echo "last reading (time,gpu C,cpu C,memory GB): $(tail -n 1 q1_results/telemetry.csv)"
     [ -f $LOG ] && tail -n 6 $LOG;;
   log) tail -n 40 -f $LOG;;
